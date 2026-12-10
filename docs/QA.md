@@ -1,0 +1,43 @@
+# QA results (2026-12-10)
+
+All browser results come from **headless Chrome with CDP device emulation**, served locally (`python3 -m http.server`). Emulation is not the same as real-device testing, and iOS Safari and Android Chrome have not been tested on real devices.
+
+## Responsive metrics (emulated)
+
+| Width | Overflow before | Overflow after | Header height before → after | Nav link tap height before → after |
+|---|---|---|---|---|
+| 320 | **yes** (scrollWidth 325) | no | 109 → 72px | 15 → 48px (menu) |
+| 375 | no | no | 109 → 72px | 15 → 48px |
+| 390 | no | no | 109 → 72px | 15 → 48px |
+| 768 | no | no | 69 → 73px | 19 → 48px (menu) |
+| 1024 | no | no | 69 → 73px | 19 → 44px |
+| 1440 | no | no | 69 → 73px | 19 → 44px |
+
+Before: the header changed to `position: fixed` on scroll, which shifted content up by the header's height. After: `position: sticky`, so there is no shift.
+
+## Browser behaviour tests (emulated, 375px; Lambda endpoint mocked via CDP request interception, never contacted): 24/24 pass
+
+- Nav: closed by default; opens with `aria-expanded=true`; link targets are 48px; Escape closes it and returns focus to the toggle; a link click closes it and navigates; the anchor target sits below the sticky header; an outside click closes it; on desktop the links show and the toggle is hidden.
+- Form: an empty submit shows 3 inline errors, focuses the first field and sends nothing. An invalid email is blocked. The error clears once corrected. The button is disabled while sending. Three rapid clicks send exactly 1 request. Success shows only after a 200, and the form resets. The payload keys are exactly `email, firstname, lastname, msg`. No form data appears in the console. A 500 shows the error with a tel link and keeps the values. A network/CORS failure shows the error and keeps the values. No uncaught exceptions. The message field is optional. The honeypot blocks the request. All inputs are labelled with 16px text.
+- SEO: exactly one H1; JSON-LD parses with 3 nodes.
+
+## Mailer unit tests: `node --test server/static-site-mailer/handler.test.js` (Node 22.14): 14/14 pass
+
+These cover valid send (full name, no `undefined`), www and apex CORS, unknown origin rejected, case-insensitive headers, optional message, required/invalid fields, CRLF injection, overlong fields, oversized body, malformed JSON, honeypot, provider failure (no detail leak, no PII in logs), missing config and base64 bodies.
+
+## Build
+
+`sass --sourcemap=auto --style=expanded sass/style.scss css/style.css` compiles (Ruby Sass 3.7.4). The baseline compiled output matched the committed CSS, so the build is reproducible.
+
+## Not run / blocked
+
+- **Real form delivery to the inbox:** blocked pending approval to deploy the mailer and send a test submission.
+- **Confirming the CORS bug against the live Lambda:** this would need a real submission, so it was not done.
+- Lighthouse / PageSpeed Insights / CrUX: not run (Lighthouse isn't installed). There are no before/after performance numbers. The expected gains (Font Awesome CSS + font removed, unused font weight dropped, no `document.write`) are **unmeasured**.
+- Automated accessibility scanner (axe), screen-reader testing, real iOS/Android devices: not run.
+- Rich Results Test / Schema validator: not run (JSON-LD only checked for parse and structure).
+- SPF/DKIM/DMARC, GA4, Search Console, GBP: no access.
+
+## Screenshots
+
+Before/after screenshots at each width were captured to a temporary scratch directory during the audit. They are not committed.

@@ -1,0 +1,8 @@
+{
+  "name": "static-site-mailer",
+  "private": true,
+  "description": "Contact-form mailer for chaselawflorida.com",
+  "scripts": {
+    "test": "node --test handler.test.js"
+  }
+}
