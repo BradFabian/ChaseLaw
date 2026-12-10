@@ -8,7 +8,7 @@ Audited 2026-12-10 on branch `fix/form-seo-mobile-nav`. Scope: contact form, tec
 - Hosting: Amazon S3 behind CloudFront (`server: AmazonS3`; `http://www` returns a 301 to `https://www`).
 - Form backend: AWS API Gateway + Lambda + SES (Serverless Framework v2, `nodejs12.x`). The source is in `~/Documents/code/severless-nodejs` (not under git). Endpoint: `…/dev/static-site-mailer`.
 - Navigation uses anchors on one page (`#home`, `#about`, `#attorney`, `#contact`).
-- No analytics, GTM or consent tooling found.
+- No analytics, GTM or consent tooling was found in the repo, the git history or on the live site. The owner later supplied GTM `GTM-NDDV5WPR`; its public container has a GA4 Google tag `G-KNY2PSRHKV` with Enhanced Measurement.
 - The production HTML/CSS lags slightly behind the repo: it lacks the `contact_layout` wrapper from commit `de1e5c7`.
 
 ## Findings

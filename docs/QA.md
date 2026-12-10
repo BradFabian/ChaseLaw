@@ -15,11 +15,21 @@ All browser results come from **headless Chrome with CDP device emulation**, ser
 
 Before: the header changed to `position: fixed` on scroll, which shifted content up by the header's height. After: `position: sticky`, so there is no shift.
 
-## Browser behaviour tests (emulated, 375px; Lambda endpoint mocked via CDP request interception, never contacted): 24/24 pass
+## Browser behaviour tests (emulated, 375px; Lambda endpoint mocked via CDP request interception, never contacted): 24/24 pass (re-run after the analytics change: 33/33 including the analytics checks)
 
 - Nav: closed by default; opens with `aria-expanded=true`; link targets are 48px; Escape closes it and returns focus to the toggle; a link click closes it and navigates; the anchor target sits below the sticky header; an outside click closes it; on desktop the links show and the toggle is hidden.
 - Form: an empty submit shows 3 inline errors, focuses the first field and sends nothing. An invalid email is blocked. The error clears once corrected. The button is disabled while sending. Three rapid clicks send exactly 1 request. Success shows only after a 200, and the form resets. The payload keys are exactly `email, firstname, lastname, msg`. No form data appears in the console. A 500 shows the error with a tel link and keeps the values. A network/CORS failure shows the error and keeps the values. No uncaught exceptions. The message field is optional. The honeypot blocks the request. All inputs are labelled with 16px text.
 - SEO: exactly one H1; JSON-LD parses with 3 nodes.
+
+## Analytics tests (emulated; every googletagmanager/google-analytics request blocked, so no hits reached the real property): 9/9 pass
+
+- The `gtm.js` bootstrap event is present.
+- `consultation_cta_click` and `click_to_call` fire with `link_location`.
+- `form_start` fires exactly once.
+- A validation error is tracked.
+- `generate_lead` fires exactly once, and only after a 200. A 500 produces `form_submit_error` with `http_500` and no lead.
+- The serialized `dataLayer` contains no test name, email or message.
+- Not tested: GTM Preview or GA4 DebugView against the real container (this needs the GTM triggers/tags from DEPLOYMENT.md §4 and a deployed site).
 
 ## Mailer unit tests: `node --test server/static-site-mailer/handler.test.js` (Node 22.14): 14/14 pass
 
@@ -36,7 +46,7 @@ These cover valid send (full name, no `undefined`), www and apex CORS, unknown o
 - Lighthouse / PageSpeed Insights / CrUX: not run (Lighthouse isn't installed). There are no before/after performance numbers. The expected gains (Font Awesome CSS + font removed, unused font weight dropped, no `document.write`) are **unmeasured**.
 - Automated accessibility scanner (axe), screen-reader testing, real iOS/Android devices: not run.
 - Rich Results Test / Schema validator: not run (JSON-LD only checked for parse and structure).
-- SPF/DKIM/DMARC, GA4, Search Console, GBP: no access.
+- SPF/DKIM/DMARC, Search Console, GBP: no access. GA4/GTM: no account access. The container contents were read from the public gtm.js only.
 
 ## Screenshots
 

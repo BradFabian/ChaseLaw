@@ -38,3 +38,26 @@ Rollback: re-upload the files from `master` (`git checkout master -- index.html 
 - Make `https://chaselawflorida.com/*` return a 301 to `https://www.chaselawflorida.com/*` (a CloudFront function or S3 redirect bucket). It currently returns 200, which duplicates the site.
 - Search Console: verify the property, submit `sitemap.xml` and inspect the homepage.
 - Google Business Profile: confirm the name, address and phone match the site exactly.
+
+## 4. Analytics (GTM-NDDV5WPR → GA4 G-KNY2PSRHKV)
+
+The site pushes these `dataLayer` events. None of them contain form content.
+
+| Event | When | Parameters |
+|---|---|---|
+| `generate_lead` | Only after the mail service returns 2xx | `form_name` |
+| `form_start` | First interaction with the form (once per page view) | `form_name` |
+| `form_submit_error` | Validation fail, HTTP error, network/CORS failure or timeout | `form_name`, `error_type` |
+| `click_to_call` | Any `tel:` link | `link_location` (header, home, contact, form_error, footer) |
+| `consultation_cta_click` | Any link to `#contact` | `link_location` |
+
+In GTM (tagmanager.google.com):
+
+1. Variables → New → Data Layer Variable for each of `form_name`, `error_type` and `link_location`.
+2. Triggers → New → Custom Event, one per event name above. Alternatively, use a single trigger with the regex `^(generate_lead|form_start|form_submit_error|click_to_call|consultation_cta_click)$`.
+3. Tags → New → "Google Analytics: GA4 Event". Set the Measurement ID to `G-KNY2PSRHKV` and the Event Name to `{{Event}}`. Add the three parameters above. Fire it on the trigger(s) from step 2.
+4. In GA4, Admin → Data streams → Enhanced measurement: **turn off "Form interactions"**. Its automatic `form_submit` fires even when sending fails, so it would double-count against `generate_lead`.
+5. In GA4, Admin → Key events: mark `generate_lead` (and optionally `click_to_call`) as key events. In Admin → Custom definitions, register `link_location` and `error_type` as event-scoped dimensions.
+6. Use GTM **Preview** against the deployed site to check that each event fires once with no personal data. Then **Submit/Publish** the container.
+
+Notes: `click_to_call` counts taps, not completed calls. `generate_lead` counts accepted submissions; qualified leads have to be tracked by the firm. No consent banner is implemented. Update the privacy notice (pending attorney approval) to disclose Google Analytics before or at launch.

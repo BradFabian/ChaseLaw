@@ -18,4 +18,6 @@ Branch: `fix/form-seo-mobile-nav`. Each item matches a finding number in AUDIT.m
 
 Compatibility: the new front end works with the **current** Lambda (same endpoint and field names). Until the new Lambda is deployed, `www` visitors may still see the error message after a successful send (#1). The message now offers the phone number and no longer crashes.
 
-Deferred: optional phone and inquiry-category fields (add these once the new mailer is live, so data isn't silently dropped by the old one); analytics events (no GA4 present, needs a privacy policy); favicon; separate service pages.
+Analytics: the official GTM snippet (`GTM-NDDV5WPR`, which contains GA4 `G-KNY2PSRHKV`) is in `<head>`, with the noscript iframe after `<body>`. `js/app.js` pushes privacy-safe `dataLayer` events (see DEPLOYMENT.md §4). The snippet the owner originally supplied loaded `gtm.js` without the `gtm.start` event, so it would not have fired page-load triggers.
+
+Deferred: optional phone and inquiry-category fields (add these once the new mailer is live, so data isn't silently dropped by the old one); consent banner (firm decision); favicon; separate service pages.

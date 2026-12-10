@@ -6,6 +6,37 @@
   var REQUEST_TIMEOUT_MS = 15000;
 
   // ---------------------------------------------------------------------------
+  // Analytics (Google Tag Manager dataLayer).
+  // PRIVACY: never pass names, emails, phone numbers, message text or any other
+  // form content here. Only fixed labels describing where/what happened.
+  // ---------------------------------------------------------------------------
+  window.dataLayer = window.dataLayer || [];
+  function track(event, params) {
+    var data = { event: event };
+    for (var k in params) if (Object.prototype.hasOwnProperty.call(params, k)) data[k] = params[k];
+    window.dataLayer.push(data);
+  }
+
+  function linkLocation(el) {
+    if (el.closest('#form-status')) return 'form_error';
+    if (el.closest('header')) return 'header';
+    if (el.closest('footer')) return 'footer';
+    var section = el.closest('section');
+    return section && section.id ? section.id : 'other';
+  }
+
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest && e.target.closest('a[href]');
+    if (!link) return;
+    var href = link.getAttribute('href');
+    if (href.indexOf('tel:') === 0) {
+      track('click_to_call', { link_location: linkLocation(link) });
+    } else if (href === '#contact') {
+      track('consultation_cta_click', { link_location: linkLocation(link) });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
   // Footer year
   // ---------------------------------------------------------------------------
   var year = document.getElementById('year');
@@ -131,6 +162,16 @@
     return firstInvalid;
   }
 
+  // form_start: once per page view, on first interaction with a visible field.
+  var formStarted = false;
+  function onFormStart(e) {
+    if (formStarted || !e.target.name || e.target.name === 'website' || e.target.type === 'submit') return;
+    formStarted = true;
+    track('form_start', { form_name: 'consultation' });
+  }
+  form.addEventListener('focusin', onFormStart);
+  form.addEventListener('input', onFormStart); // also catches autofill without focus
+
   // Re-validate a field once the user has corrected it.
   FIELDS.forEach(function (name) {
     var input = form.elements[name];
@@ -174,6 +215,7 @@
     var firstInvalid = validateForm();
     if (firstInvalid) {
       setStatus('error', 'Please correct the highlighted fields.', false);
+      track('form_submit_error', { form_name: 'consultation', error_type: 'validation' });
       firstInvalid.focus();
       return;
     }
@@ -206,11 +248,19 @@
       signal: controller ? controller.signal : undefined
     })
       .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (!res.ok) {
+          var httpErr = new Error('HTTP ' + res.status);
+          httpErr.errorType = 'http_' + res.status;
+          throw httpErr;
+        }
         form.reset();
         setStatus('success', 'Thank you. Your message has been sent.', false);
+        // Fired only after the mail service accepted the submission.
+        track('generate_lead', { form_name: 'consultation' });
       })
-      .catch(function () {
+      .catch(function (err) {
+        var errorType = (err && err.errorType) || (err && err.name === 'AbortError' ? 'timeout' : 'network');
+        track('form_submit_error', { form_name: 'consultation', error_type: errorType });
         // Values are preserved so the visitor can retry without retyping.
         setStatus('error', 'Sorry, we could not confirm that your message was sent. Please try again, or call us at', true);
       })
