@@ -23,7 +23,7 @@ Steps:
 5. Set up a CloudWatch alarm on Lambda `Errors` (or on 5xx at API Gateway) that emails the developer. Logs never contain form data.
 6. With approval, send one test submission from `https://www.chaselawflorida.com/#contact` in a real browser. Confirm it reaches the inbox, the full name is correct and Reply-To works. Repeat once from the apex host.
 
-Rollback: in the Lambda console, restore the previous version (or redeploy the old project from `~/Documents/code/severless-nodejs`).
+Rollback: see "Rollback B" in section 5. The old project (`~/Documents/code/severless-nodejs`) is **not** a reliable rollback. It runs on the deprecated `nodejs12.x` runtime and is wired to the Serverless Dashboard (org `fabianwebdev`). The owner can no longer log in to the dashboard (2026-12-10). No dashboard login is needed for the new deploy.
 
 ## 2. Static site (S3 + CloudFront)
 
@@ -95,7 +95,13 @@ Rollback A: `aws s3 sync ~/chaselaw-backup-2026-12-10/site s3://chaselawflorida.
 | B4 | API Gateway → stage `dev` → throttling: rate 1, burst 5 | Saved |
 | B5 | One real submission from `https://www.chaselawflorida.com/#contact` | The success message shows, the email arrives with the full name, and Reply works. If it's missing, check junk and the Proofpoint quarantine. Don't change DNS. |
 
-Rollback B: `cd ~/Documents/code/severless-nodejs && nvm use 14 && serverless deploy`.
+Rollback B:
+
+- **If the deploy itself fails:** CloudFormation rolls back automatically and the old function keeps running. In the rare case the stack shows `UPDATE_ROLLBACK_FAILED`, the likely cause is AWS refusing to restore `nodejs12.x`. Stop and get help; don't force anything.
+- **If it deploys but misbehaves:** fix forward and redeploy (the change is small and covered by 14 tests). Visitors still see the phone number in the form's error message, so leads have a path in the meantime.
+- **Don't** redeploy the old `~/Documents/code/severless-nodejs` project. It needs the Serverless Dashboard login (unavailable) and the deprecated Node 12 runtime. The B1 zip is kept for reference only.
+
+Live function before B (verified 2026-12-10): `nodejs12.x`, handler `s_staticSiteMailer.handler`, 38,020,980 bytes, last modified 2021-05-01. It is identical to the 2021 package in the old project, which returns `Access-Control-Allow-Origin` for the apex only. That confirms the www form bug.
 
 **After A and B are both verified live:** `git tag live-YYYY-MM-DD && git push origin live-YYYY-MM-DD`, then merge `feature/site-update` into `master`. After that, add the apex → www redirect. Never add it before B is live. Then set up the GTM tags (section 4).
 
