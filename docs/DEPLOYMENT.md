@@ -1,8 +1,10 @@
 # Deployment
 
-**Do not deploy without owner approval.** Nothing in this branch has been deployed.
+**Do not deploy without owner approval.** As of 2026-12-10, nothing in this branch has been deployed.
 
-## 1. Mailer (deploy this first; it is the P0 fix)
+**Launch order (agreed 2026-12-10).** Do Part A (the static site, section 2) first. Do Part B (the mailer, section 1) separately afterwards. Merge `feature/site-update` into `master` only after **both** are working and verified live. The step-by-step checklist is in section 5.
+
+## 1. Mailer (Part B: the P0 lead fix, deployed after the front end)
 
 Location: `server/static-site-mailer/` (copied from `~/Documents/code/severless-nodejs` and rewritten). The service name and stage (`static-site-mailer` / `dev`) are unchanged, so the endpoint URL in `index.html` stays the same.
 
@@ -61,3 +63,86 @@ In GTM (tagmanager.google.com):
 6. Use GTM **Preview** against the deployed site to check that each event fires once with no personal data. Then **Submit/Publish** the container.
 
 Notes: `click_to_call` counts taps, not completed calls. `generate_lead` counts accepted submissions; qualified leads have to be tracked by the firm. No consent banner is implemented. Update the privacy notice (pending attorney approval) to disclose Google Analytics before or at launch.
+
+## 5. Launch checklist and picking up between sessions
+
+### Two-part launch checklist
+
+Do one step at a time. If a check doesn't match, stop and investigate before continuing.
+
+**Part A: front end.** The new page works with the old backend: it uses the same endpoint and field names.
+
+| Step | Command / action | Check |
+|---|---|---|
+| A1 | `brew install awscli`, then `aws --version` and `aws sts get-caller-identity` | Prints an Account and Arn |
+| A2 | `git checkout feature/site-update`, then `grep -c GTM-NDDV5WPR index.html` | Prints `2` |
+| A3 | `aws s3 sync s3://chaselawflorida.com ~/chaselaw-backup-2026-12-10/site` | The backup folder has index.html, css, js, images |
+| A4 | The section 2 upload command with `--dryrun` | Only index.html, robots.txt, sitemap.xml, css/, js/ and images/ are listed |
+| A5 | The same command without `--dryrun`, then **immediately** `aws cloudfront create-invalidation --distribution-id E1EJWW5V99WYY4 --paths "/*"` | After about 3 minutes, `curl -s https://www.chaselawflorida.com/ \| grep -c GTM-NDDV5WPR` prints `2`, and robots.txt and sitemap.xml return 200 |
+| A6 | Check on a phone | The menu opens and closes, Call dials, "Request a Consultation" scrolls to the form |
+
+While only Part A is live, a www form submission may still show the error message. That's the old backend's bug, not a Part A failure.
+
+Rollback A: `aws s3 sync ~/chaselaw-backup-2026-12-10/site s3://chaselawflorida.com`, then invalidate again.
+
+**Part B: form backend**
+
+| Step | Command / action | Check |
+|---|---|---|
+| B1 | Back up the Lambda: `curl -s -o ~/chaselaw-backup-2026-12-10/lambda.zip "$(aws lambda get-function --function-name static-site-mailer-dev-staticSiteMailer --query 'Code.Location' --output text)"` | The zip contains handler.js |
+| B2 | `cd server/static-site-mailer && nvm use 22 && npm test`, then `export MAIL_FROM=… MAIL_TO=…` and `npx serverless@3 deploy` | 14 tests pass. The endpoint is still `…/dev/static-site-mailer` on `r1ljksigcd` |
+| B3 | A POST with `Origin: https://evil.example`, then a POST with body `not json` and `Origin: https://www.chaselawflorida.com`. Neither sends email. | `403`, then `400` with `access-control-allow-origin: https://www.chaselawflorida.com` |
+| B4 | API Gateway → stage `dev` → throttling: rate 1, burst 5 | Saved |
+| B5 | One real submission from `https://www.chaselawflorida.com/#contact` | The success message shows, the email arrives with the full name, and Reply works. If it's missing, check junk and the Proofpoint quarantine. Don't change DNS. |
+
+Rollback B: `cd ~/Documents/code/severless-nodejs && nvm use 14 && serverless deploy`.
+
+**After A and B are both verified live:** `git tag live-YYYY-MM-DD && git push origin live-YYYY-MM-DD`, then merge `feature/site-update` into `master`. After that, add the apex → www redirect. Never add it before B is live. Then set up the GTM tags (section 4).
+
+Keep a dated progress log here so anyone can see where things stand:
+
+- 2026-12-10: Code complete on `feature/site-update`. Nothing deployed. AWS CLI not installed yet. Next step: **A1**.
+
+### Resuming work with Claude Code
+
+**Where Claude's memory lives.** Notes about this project are saved on this Mac, outside the repo:
+
+```
+~/.claude/projects/-Users-bradfabian-Documents-code-ChaseLaw/memory/
+  MEMORY.md                     index, loaded automatically each session
+  chaselaw-launch-status.md     the A/B checklist and current status
+  chaselaw-aws-infra.md         CloudFront, S3, Lambda, GTM/GA4 IDs
+  chaselaw-email-caution.md     Microsoft 365 + Proofpoint; never touch DNS/email records
+  chaselaw-user-decisions.md    merge rules, no CAPTCHA yet, working style
+  basictemplate-generator.md    the reusable site template
+```
+
+- These files are **not** on claude.ai and **not** in git. They exist only on this Mac, so back them up with Time Machine or a copy.
+- They load only when Claude Code is started **in the ChaseLaw folder**.
+- They're plain Markdown, so you can read or edit them: `open ~/.claude/projects/-Users-bradfabian-Documents-code-ChaseLaw/memory/`
+
+**Reopen the previous conversation:**
+
+- VS Code: open the ChaseLaw folder, open the Claude Code panel, and choose the earlier session from the past-sessions list.
+- Terminal: `cd ~/Documents/code/ChaseLaw && claude --resume` lets you pick from past sessions. `claude --continue` reopens the most recent one directly.
+- A fresh session also works, because the memory loads automatically. Start with something like *"Let's continue the Chase Law launch, I'm at step A3."*
+
+### Tips for picking up where you left off
+
+1. **End each session at a check that passed,** not halfway through a step. If you have to stop mid-step, write down exactly which command ran last.
+2. **Update the progress log above** (or tell Claude "I finished A4", and it can update its memory). Claude doesn't know about steps you ran in a separate terminal unless you tell it.
+3. **Start a new session by checking state, not assuming it:**
+   ```bash
+   cd ~/Documents/code/ChaseLaw
+   git branch --show-current     # should be feature/site-update
+   git status                    # should be clean
+   aws sts get-caller-identity   # credentials still work
+   node -v                       # use `nvm use 22` for tests and Serverless v3
+   ```
+4. **Check the live site before continuing,** in case something changed while you were away:
+   `curl -s https://www.chaselawflorida.com/ | grep -c GTM-NDDV5WPR` prints `0` before Part A and `2` after.
+5. **Don't start a step you can't finish.** Each upload must be followed straight away by its CloudFront invalidation. The Lambda deploy needs its B3 check right after.
+6. **Keep backups dated and leave them alone** until both parts are verified live: `~/chaselaw-backup-2026-12-10/`.
+7. **Commit before you stop** if you've edited anything, so nothing exists only in one place. Claude won't commit unless you ask.
+8. **Paste errors in full** when resuming. The exact output is much faster to diagnose than a description.
+9. **Long gaps:** if weeks pass, re-run the dry run (A4) before uploading. Also confirm nobody else changed the bucket or Lambda in the meantime: compare `aws s3 ls s3://chaselawflorida.com --recursive` against your backup.
