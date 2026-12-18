@@ -27,12 +27,15 @@ Rollback: see "Rollback B" in section 5. The old project (`~/Documents/code/seve
 
 ## 2. Static site (S3 + CloudFront)
 
-Upload these only: `index.html`, `robots.txt`, `sitemap.xml`, `css/style.css`, `js/app.js`, `images/*`. Do **not** upload `server/`, `docs/`, `sass/`, `CLAUDE.md` or `.git`.
+Upload these only: `index.html`, `robots.txt`, `sitemap.xml`, `css/style.css`, `js/app.js`, `images/*`, `fonts/*`. Do **not** upload `server/`, `docs/`, `sass/`, `CLAUDE.md` or `.git`.
 
 - Content types: `robots.txt` → `text/plain`, `sitemap.xml` → `application/xml`.
 - Invalidate CloudFront for `/index.html`, `/css/*`, `/js/*`, `/robots.txt` and `/sitemap.xml` (the CSS/JS filenames are not fingerprinted).
 - **Browser caching:** whenever `css/style.css` or `js/app.js` changes, change its `?v=` value in `index.html` (first 8 characters of `md5 -q <file>`). A CloudFront invalidation does not clear visitors' browsers. Without this, returning visitors get the new page with the old styles, which happened on 2026-12-18.
-- Upload `index.html` with `--cache-control no-cache`, and CSS/JS with `--cache-control "public, max-age=3600"`, using `aws s3 cp`.
+- Image URLs in `index.html` and the CSS carry the same kind of `?v=` value. Change it when an image changes, in `sass/style.scss` and `css/style.css` as well as `index.html`, then update the `style.css?v=` value last. `og:image` and the structured data use the plain URLs.
+- Cache headers: `index.html` gets `--cache-control no-cache`. CSS, JS, images and fonts get `--cache-control "public, max-age=2592000"` (30 days), which is safe only because their URLs are versioned. The font has no `?v=`; give it a new filename if it ever changes.
+- **Order matters:** upload `fonts/`, `images/`, `css/` and `js/` first, invalidate CloudFront and wait for it to complete, and only then upload `index.html` and invalidate again. CloudFront ignores `?v=`, so publishing the page first could store an old file under a new URL in visitors' browsers.
+- The `.woff2` file needs content type `font/woff2`.
 - Rebuild CSS before upload: `sass --sourcemap=auto --style=expanded sass/style.scss css/style.css`.
 
 Rollback: re-upload the files from `master` (`git checkout master -- index.html css js`) and invalidate.
@@ -116,6 +119,8 @@ Keep a dated progress log here so anyone can see where things stand:
 - 2026-12-18: **Part B deployed** (B1-B4). Same endpoint, Node 22. Throttling is rate 1, burst 5. API Gateway body logging (`dataTraceEnabled`) was on and is now off. 403/400/422/honeypot checks pass, and a real browser on www and apex can read the replies. No email was sent. Next step: **B5**, one real submission by the owner.
 - 2026-12-18: **B5 reported working by the owner.** AWS shows one email sent since the deploy, with no errors or bounces. Still to confirm: it reached the firm's inbox (not junk or quarantine), the full name is correct, and Reply goes to the visitor.
 - 2026-12-18: Owner ran Lighthouse on the live site: **performance 60**. Findings and fixes are in `docs/QA.md`. The owner is optimizing the images; the font, layout shift and cache fixes are open.
+
+- 2026-12-18: **Self-hosted font and optimized images deployed** from `feature/self-host-font`, with owner approval. Live files match on www and apex. Rollback: `aws s3 cp ~/chaselaw-backup-2026-12-18/site-before-fonts s3://chaselawflorida.com --recursive`, then `aws s3 cp ~/chaselaw-backup-2026-12-18/site-before-fonts/index.html s3://chaselawflorida.com/index.html --cache-control no-cache --content-type "text/html; charset=utf-8"`, then invalidate `/*` (not run, only previewed). reCAPTCHA is not live (no attorney approval yet).
 
 ### Resuming work with Claude Code
 
