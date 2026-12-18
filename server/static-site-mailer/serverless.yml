@@ -15,9 +15,9 @@ provider:
   runtime: nodejs22.x # nodejs12.x is deprecated; AWS SDK v3 is bundled in this runtime
   region: us-east-1
   stage: dev
+  apiName: static-site-mailer-dev # unchanged from the original deployment
   memorySize: 128
   timeout: 10
-  logRetentionInDays: 30
   environment:
     MAIL_FROM: ${env:MAIL_FROM}
     MAIL_TO: ${env:MAIL_TO}
@@ -52,3 +52,13 @@ functions:
             headers:
               - Content-Type
             allowCredentials: false
+
+resources:
+  Resources:
+    # Existing access log from the original deployment. Kept so this deploy
+    # does not delete its history.
+    ApiGatewayLogGroup:
+      Type: AWS::Logs::LogGroup
+      DeletionPolicy: Retain
+      Properties:
+        LogGroupName: /aws/api-gateway/static-site-mailer-dev

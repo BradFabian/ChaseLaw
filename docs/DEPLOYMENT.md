@@ -1,6 +1,6 @@
 # Deployment
 
-**Do not deploy without owner approval.** As of 2026-12-10, nothing in this branch has been deployed.
+**Do not deploy without owner approval.** The front end (Part A) went live on 2026-12-18. The mailer (Part B) was deployed the same day; the real form test (B5) is pending.
 
 **Launch order (agreed 2026-12-10).** Do Part A (the static site, section 2) first. Do Part B (the mailer, section 1) separately afterwards. Merge `feature/site-update` into `master` only after **both** are working and verified live. The step-by-step checklist is in section 5.
 
@@ -31,6 +31,8 @@ Upload these only: `index.html`, `robots.txt`, `sitemap.xml`, `css/style.css`, `
 
 - Content types: `robots.txt` → `text/plain`, `sitemap.xml` → `application/xml`.
 - Invalidate CloudFront for `/index.html`, `/css/*`, `/js/*`, `/robots.txt` and `/sitemap.xml` (the CSS/JS filenames are not fingerprinted).
+- **Browser caching:** whenever `css/style.css` or `js/app.js` changes, change its `?v=` value in `index.html` (first 8 characters of `md5 -q <file>`). A CloudFront invalidation does not clear visitors' browsers. Without this, returning visitors get the new page with the old styles, which happened on 2026-12-18.
+- Upload `index.html` with `--cache-control no-cache`, and CSS/JS with `--cache-control "public, max-age=3600"`, using `aws s3 cp`.
 - Rebuild CSS before upload: `sass --sourcemap=auto --style=expanded sass/style.scss css/style.css`.
 
 Rollback: re-upload the files from `master` (`git checkout master -- index.html css js`) and invalidate.
@@ -76,20 +78,20 @@ Do one step at a time. If a check doesn't match, stop and investigate before con
 |---|---|---|
 | A1 | `brew install awscli`, then `aws --version` and `aws sts get-caller-identity` | Prints an Account and Arn |
 | A2 | `git checkout feature/site-update`, then `grep -c GTM-NDDV5WPR index.html` | Prints `2` |
-| A3 | `aws s3 sync s3://chaselawflorida.com ~/chaselaw-backup-2026-12-10/site` | The backup folder has index.html, css, js, images |
+| A3 | `aws s3 sync s3://chaselawflorida.com ~/chaselaw-backup-2026-12-18/site` | The backup folder has index.html, css, js, images |
 | A4 | The section 2 upload command with `--dryrun` | Only index.html, robots.txt, sitemap.xml, css/, js/ and images/ are listed |
 | A5 | The same command without `--dryrun`, then **immediately** `aws cloudfront create-invalidation --distribution-id E1EJWW5V99WYY4 --paths "/*"` | After about 3 minutes, `curl -s https://www.chaselawflorida.com/ \| grep -c GTM-NDDV5WPR` prints `2`, and robots.txt and sitemap.xml return 200 |
 | A6 | Check on a phone | The menu opens and closes, Call dials, "Request a Consultation" scrolls to the form |
 
 While only Part A is live, a www form submission may still show the error message. That's the old backend's bug, not a Part A failure.
 
-Rollback A: `aws s3 sync ~/chaselaw-backup-2026-12-10/site s3://chaselawflorida.com`, then invalidate again.
+Rollback A: `aws s3 sync ~/chaselaw-backup-2026-12-18/site s3://chaselawflorida.com`, then invalidate again.
 
 **Part B: form backend**
 
 | Step | Command / action | Check |
 |---|---|---|
-| B1 | Back up the Lambda: `curl -s -o ~/chaselaw-backup-2026-12-10/lambda.zip "$(aws lambda get-function --function-name static-site-mailer-dev-staticSiteMailer --query 'Code.Location' --output text)"` | The zip contains handler.js |
+| B1 | Back up the Lambda: `curl -s -o ~/chaselaw-backup-2026-12-18/lambda.zip "$(aws lambda get-function --function-name static-site-mailer-dev-staticSiteMailer --query 'Code.Location' --output text)"` | The zip contains handler.js |
 | B2 | `cd server/static-site-mailer && nvm use 22 && npm test`, then `export MAIL_FROM=… MAIL_TO=…` and `npx serverless@3 deploy` | 14 tests pass. The endpoint is still `…/dev/static-site-mailer` on `r1ljksigcd` |
 | B3 | A POST with `Origin: https://evil.example`, then a POST with body `not json` and `Origin: https://www.chaselawflorida.com`. Neither sends email. | `403`, then `400` with `access-control-allow-origin: https://www.chaselawflorida.com` |
 | B4 | API Gateway → stage `dev` → throttling: rate 1, burst 5 | Saved |
@@ -98,6 +100,7 @@ Rollback A: `aws s3 sync ~/chaselaw-backup-2026-12-10/site s3://chaselawflorida.
 Rollback B:
 
 - **If the deploy itself fails:** CloudFormation rolls back automatically and the old function keeps running. In the rare case the stack shows `UPDATE_ROLLBACK_FAILED`, the likely cause is AWS refusing to restore `nodejs12.x`. Stop and get help; don't force anything.
+- **Emergency restore of the original code:** `~/chaselaw-backup-2026-12-18/rollback-form-backend.sh`. It puts the old code (with its old bugs) back on Node 22 at the same endpoint. The old code was tested on Node 22 locally with SES stubbed; the script itself has not been run against AWS. Afterwards, `serverless deploy` may not detect the change, so use `--force`.
 - **If it deploys but misbehaves:** fix forward and redeploy (the change is small and covered by 14 tests). Visitors still see the phone number in the form's error message, so leads have a path in the meantime.
 - **Don't** redeploy the old `~/Documents/code/severless-nodejs` project. It needs the Serverless Dashboard login (unavailable) and the deprecated Node 12 runtime. The B1 zip is kept for reference only.
 
@@ -108,6 +111,9 @@ Live function before B (verified 2026-12-10): `nodejs12.x`, handler `s_staticSit
 Keep a dated progress log here so anyone can see where things stand:
 
 - 2026-12-10: Code complete on `feature/site-update`. Nothing deployed. AWS CLI not installed yet. Next step: **A1**.
+- 2026-12-18: **Part A deployed** (commit f12e241). The owner confirmed attorney approval of the new wording and of starting Google Analytics. Live files match the repo on www and apex. Backup of the old site: `~/chaselaw-backup-2026-12-18/site`. Next step: **A6** (phone check), then **B1**.
+- 2026-12-18: Returning visitors got the old cached CSS with the new page. Fixed live by adding `?v=` to the CSS/JS URLs and setting cache headers.
+- 2026-12-18: **Part B deployed** (B1-B4). Same endpoint, Node 22. Throttling is rate 1, burst 5. API Gateway body logging (`dataTraceEnabled`) was on and is now off. 403/400/422/honeypot checks pass, and a real browser on www and apex can read the replies. No email was sent. Next step: **B5**, one real submission by the owner.
 
 ### Resuming work with Claude Code
 
@@ -148,7 +154,7 @@ Keep a dated progress log here so anyone can see where things stand:
 4. **Check the live site before continuing,** in case something changed while you were away:
    `curl -s https://www.chaselawflorida.com/ | grep -c GTM-NDDV5WPR` prints `0` before Part A and `2` after.
 5. **Don't start a step you can't finish.** Each upload must be followed straight away by its CloudFront invalidation. The Lambda deploy needs its B3 check right after.
-6. **Keep backups dated and leave them alone** until both parts are verified live: `~/chaselaw-backup-2026-12-10/`.
+6. **Keep backups dated and leave them alone** until both parts are verified live: `~/chaselaw-backup-2026-12-18/`.
 7. **Commit before you stop** if you've edited anything, so nothing exists only in one place. Claude won't commit unless you ask.
 8. **Paste errors in full** when resuming. The exact output is much faster to diagnose than a description.
 9. **Long gaps:** if weeks pass, re-run the dry run (A4) before uploading. Also confirm nobody else changed the bucket or Lambda in the meantime: compare `aws s3 ls s3://chaselawflorida.com --recursive` against your backup.
