@@ -1,0 +1,64 @@
+# Contact-form mailer for chaselawflorida.com
+# DO NOT DEPLOY without owner approval. See docs/DEPLOYMENT.md.
+#
+# Service name + stage are unchanged from the original deployment so the
+# endpoint URL used by index.html (…/dev/static-site-mailer) stays the same.
+
+# The original deploy was linked to the Serverless Dashboard (org: fabianwebdev,
+# app: config). Removed so deploys only need AWS credentials; logs stay in CloudWatch.
+service: static-site-mailer
+
+frameworkVersion: "3"
+
+provider:
+  name: aws
+  runtime: nodejs22.x # nodejs12.x is deprecated; AWS SDK v3 is bundled in this runtime
+  region: us-east-1
+  stage: dev
+  apiName: static-site-mailer-dev # unchanged from the original deployment
+  memorySize: 128
+  timeout: 10
+  environment:
+    MAIL_FROM: ${env:MAIL_FROM}
+    MAIL_TO: ${env:MAIL_TO}
+    ALLOWED_ORIGINS: https://www.chaselawflorida.com,https://chaselawflorida.com
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action: ses:SendEmail
+          # Tighten to the verified identity ARN, e.g.
+          # arn:aws:ses:us-east-1:<account-id>:identity/chaselawflorida.com
+          Resource: "*"
+
+package:
+  patterns:
+    - "!**"
+    - handler.js
+
+functions:
+  staticSiteMailer:
+    handler: handler.staticSiteMailer
+    # Optional abuse cap. Requires spare unreserved concurrency in the account.
+    # reservedConcurrency: 5
+    events:
+      - http:
+          method: post
+          path: static-site-mailer
+          cors:
+            origins:
+              - https://www.chaselawflorida.com
+              - https://chaselawflorida.com
+            headers:
+              - Content-Type
+            allowCredentials: false
+
+resources:
+  Resources:
+    # Existing access log from the original deployment. Kept so this deploy
+    # does not delete its history.
+    ApiGatewayLogGroup:
+      Type: AWS::Logs::LogGroup
+      DeletionPolicy: Retain
+      Properties:
+        LogGroupName: /aws/api-gateway/static-site-mailer-dev
