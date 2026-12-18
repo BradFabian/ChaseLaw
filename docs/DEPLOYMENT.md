@@ -125,6 +125,8 @@ Keep a dated progress log here so anyone can see where things stand:
 
 - 2026-12-18: **WebP photos, prioritized hero, lazy loading, favicon and CloudFront compression deployed** from `feature/favicon`, with owner approval. Live Lighthouse: 100 in all four categories, three runs. Site backup from just before: `~/chaselaw-backup-2026-12-18/site-before-webp`.
 
+- 2026-12-18: **Redirects switched on**, with owner approval: pre-2021 page addresses go to the matching homepage section, and `chaselawflorida.com` goes to `www` (301, one hop, path and query string kept). CloudFront Function `chaselaw-redirects`, source `server/cloudfront/redirects.js`. **Rollback:** `bash server/cloudfront/rollback-redirects.sh` (add `--dry-run` to preview). It detaches the function and changes nothing else. Browsers may remember a redirect for up to an hour.
+
 ### Resuming work with Claude Code
 
 **Where Claude's memory lives.** Notes about this project are saved on this Mac, outside the repo:
