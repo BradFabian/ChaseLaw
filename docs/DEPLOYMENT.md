@@ -27,7 +27,7 @@ Rollback: see "Rollback B" in section 5. The old project (`~/Documents/code/seve
 
 ## 2. Static site (S3 + CloudFront)
 
-Upload these only: `index.html`, `robots.txt`, `sitemap.xml`, `css/style.css`, `js/app.js`, `images/*`, `fonts/*`. Do **not** upload `server/`, `docs/`, `sass/`, `CLAUDE.md` or `.git`.
+Upload these only: `index.html`, `favicon.ico` (content type `image/x-icon`), `robots.txt`, `sitemap.xml`, `css/style.css`, `js/app.js`, `images/*`, `fonts/*`. Do **not** upload `server/`, `docs/`, `sass/`, `CLAUDE.md` or `.git`.
 
 - Content types: `robots.txt` → `text/plain`, `sitemap.xml` → `application/xml`.
 - Invalidate CloudFront for `/index.html`, `/css/*`, `/js/*`, `/robots.txt` and `/sitemap.xml` (the CSS/JS filenames are not fingerprinted).
@@ -36,6 +36,9 @@ Upload these only: `index.html`, `robots.txt`, `sitemap.xml`, `css/style.css`, `
 - Cache headers: `index.html` gets `--cache-control no-cache`. CSS, JS, images and fonts get `--cache-control "public, max-age=2592000"` (30 days), which is safe only because their URLs are versioned. The font has no `?v=`; give it a new filename if it ever changes.
 - **Order matters:** upload `fonts/`, `images/`, `css/` and `js/` first, invalidate CloudFront and wait for it to complete, and only then upload `index.html` and invalidate again. CloudFront ignores `?v=`, so publishing the page first could store an old file under a new URL in visitors' browsers.
 - The `.woff2` file needs content type `font/woff2`.
+- `.webp` files need content type `image/webp`. The page uses the WebP photos. Keep `downtownmiami.jpg`, `jchase.jpg` and `chaselogoweb.png`: social previews and structured data link to them.
+- `downtownmiami-mobile.webp` is the centre 520 px of the hero photo, for screens up to 480 px wide. Recreate it if the hero photo changes.
+- **CloudFront compression is on** since 2026-12-18 (HTML, CSS and JS: about 38 KB down to 11 KB). The previous distribution config is saved as `~/chaselaw-backup-2026-12-18/cloudfront-config-before-compress.json`.
 - Rebuild CSS before upload: `sass --sourcemap=auto --style=expanded sass/style.scss css/style.css`.
 
 Rollback: re-upload the files from `master` (`git checkout master -- index.html css js`) and invalidate.
@@ -119,6 +122,8 @@ Keep a dated progress log here so anyone can see where things stand:
 - 2026-12-18: **Part B deployed** (B1-B4). Same endpoint, Node 22. Throttling is rate 1, burst 5. API Gateway body logging (`dataTraceEnabled`) was on and is now off. 403/400/422/honeypot checks pass, and a real browser on www and apex can read the replies. No email was sent. Next step: **B5**, one real submission by the owner.
 
 - 2026-12-18: **Self-hosted font and optimized images deployed** from `feature/self-host-font`, with owner approval. Live files match on www and apex. Rollback: `aws s3 cp ~/chaselaw-backup-2026-12-18/site-before-fonts s3://chaselawflorida.com --recursive`, then `aws s3 cp ~/chaselaw-backup-2026-12-18/site-before-fonts/index.html s3://chaselawflorida.com/index.html --cache-control no-cache --content-type "text/html; charset=utf-8"`, then invalidate `/*` (not run, only previewed). reCAPTCHA is not live (no attorney approval yet).
+
+- 2026-12-18: **WebP photos, prioritized hero, lazy loading, favicon and CloudFront compression deployed** from `feature/favicon`, with owner approval. Live Lighthouse: 100 in all four categories, three runs. Site backup from just before: `~/chaselaw-backup-2026-12-18/site-before-webp`.
 
 ### Resuming work with Claude Code
 

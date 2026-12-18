@@ -39,6 +39,33 @@ These cover valid send (full name, no `undefined`), www and apex CORS, unknown o
 
 `sass --sourcemap=auto --style=expanded sass/style.scss css/style.css` compiles (Ruby Sass 3.7.4). The baseline compiled output matched the committed CSS, so the build is reproducible.
 
+## Performance, second round (branch `feature/favicon`, deployed 2026-12-18)
+
+Changes: WebP photos, the hero as a real `<img>` with `fetchpriority="high"` and a phone-sized crop, lazy-loaded About and Contact photos.
+
+Local Lighthouse 12, mobile, three runs each, Google Tag Manager loaded, analytics hits blocked. The "Live code" row was served uncompressed, as production is; the others were served with gzip.
+
+| Version | Scores | LCP (median) | TBT (median) |
+|---|---|---|---|
+| Live code | 97, 97, 97 | 2.48 s | 87 ms |
+| WebP, prioritized hero, lazy loading | 99, 99, 94 | 2.03 s | 76 ms |
+| Same, with Tag Manager delayed until after load (not adopted: no gain) | 99, 99, 99 | 2.11 s | 74 ms |
+| Final: adds the phone-sized hero | 99, 99, 99 | 1.58 s | 84 ms |
+
+Accessibility, best practices and SEO scored 100 in all three final runs. The owner's live run of the same code scored 80 where this setup gives 97, so local scores overstate live ones. Full-page comparisons at 320, 375, 412, 768, 1024 and 1440 px show the same layout and height.
+
+### 2021 site compared with the launched site
+
+Lighthouse 12, mobile emulation on the developer's Mac, three runs each, analytics hits blocked. The 2021 site was served locally from its backup, uncompressed as it was in production.
+
+| Version | Performance | Accessibility | Best practices | SEO | FCP | LCP | TBT | CLS | Page weight |
+|---|---|---|---|---|---|---|---|---|---|
+| 2021 site (local) | 78, 73, 72 | 100 | 93 | 91 | 2.03 s | 4.96 s | 0 ms | 0.148 | 1,019 KB |
+| New site (local, gzip) | 99, 99, 99 | 100 | 100 | 100 | 0.95 s | 1.58 s | 77 ms | 0 | 504 KB |
+| New site (live) | 100, 100, 100 | 100 | 100 | 100 | 0.85 s | 1.28 s | 82 ms | 0 | 506 KB |
+
+Timings are medians. The owner's own runs scored 60 and 80 earlier the same day, before the performance work was finished; an owner re-run is still wanted. These are lab results, not real-user data.
+
 ## Not run / blocked
 
 - **Real form delivery to the inbox:** blocked pending approval to deploy the mailer and send a test submission.
