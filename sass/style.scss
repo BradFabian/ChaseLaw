@@ -1,5 +1,5 @@
 // Variables //
-$ff-primary: "Montserrat", sans-serif;
+$ff-primary: "Montserrat", "Montserrat Fallback", sans-serif;
 
 $fw-reg: 300;
 $fw-bold: 400;
@@ -25,6 +25,38 @@ $bp-small: 37.5em; // 600px
 $bp-nav: 56.25em; // 900px: full navbar shown at and above this width
 
 $header-h: 4.5rem;
+
+/* Montserrat, self-hosted (SIL Open Font License, see fonts/OFL.txt). One variable file covers weights 300-400. */
+@font-face {
+  font-family: "Montserrat";
+  font-style: normal;
+  font-weight: 300 400;
+  font-display: swap;
+  src: url("../fonts/montserrat-latin-300-400.woff2") format("woff2");
+}
+
+/* Arial resized to take up the same space as Montserrat, so text does not move when the web font arrives. */
+@font-face {
+  font-family: "Montserrat Fallback";
+  font-style: normal;
+  font-weight: 300;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Arimo");
+  size-adjust: 110.9%;
+  ascent-override: 87.29%;
+  descent-override: 22.63%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Montserrat Fallback";
+  font-style: normal;
+  font-weight: 400;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Arimo");
+  size-adjust: 112.38%;
+  ascent-override: 86.13%;
+  descent-override: 22.33%;
+  line-gap-override: 0%;
+}
 
 html {
   box-sizing: border-box;
@@ -373,7 +405,7 @@ strong {
   align-items: center;
   flex-direction: column;
   background-image: linear-gradient(rgba(0, 0, 0, 0.605), rgba(0, 0, 0, 0.605)),
-    url("../images/downtownmiami.jpg");
+    url("../images/downtownmiami.jpg?v=ee627275");
   background-size: cover;
   background-position: center;
   color: $clr-light;
@@ -462,7 +494,7 @@ strong {
   align-items: center;
   flex-direction: column;
   background-image: linear-gradient(rgba(0, 0, 0, 0.605), rgba(0, 0, 0, 0.605)),
-    url("../images/office.jpg");
+    url("../images/office.jpg?v=841acc23");
   background-size: cover;
   background-position: center;
   color: $clr-light;
@@ -534,7 +566,7 @@ strong {
   align-items: center;
   flex-direction: column;
   background-image: linear-gradient(rgba(0, 0, 0, 0.605), rgba(0, 0, 0, 0.605)),
-    url("../images/miamisora.jpg");
+    url("../images/miamisora.jpg?v=31e0409c");
   background-size: cover;
   background-position: center;
   color: $clr-light;
