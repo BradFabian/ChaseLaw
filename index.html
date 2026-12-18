@@ -30,7 +30,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./css/style.css?v=d133bab4" />
+    <link rel="stylesheet" href="./css/style.css?v=f1cb4ed1" />
 
     <script type="application/ld+json">
     {
@@ -171,7 +171,7 @@
         <h2 id="contact-title" class="section__subtitle"><strong>Contact Us</strong></h2>
         <p class="contact__intro">Request a consultation below, or call <a href="tel:+13053978595">305-397-8595</a>.</p>
 
-        <form action="https://r1ljksigcd.execute-api.us-east-1.amazonaws.com/dev/static-site-mailer" method="POST" class="form-area" id="contact-form">
+        <form action="https://r1ljksigcd.execute-api.us-east-1.amazonaws.com/dev/static-site-mailer" method="POST" class="form-area" id="contact-form" data-recaptcha-key="">
           <p class="form__required-note">Fields marked <span aria-hidden="true">*</span><span class="visually-hidden">with an asterisk</span> are required.</p>
 
           <div class="form__row">
@@ -207,6 +207,7 @@
           </div>
 
           <p class="form__notice">Submitting this form does not create an attorney-client relationship. Please do not send confidential information through this form.</p>
+          <p class="form__notice" id="recaptcha-notice" hidden>This site is protected by reCAPTCHA and the Google <a href="https://policies.google.com/privacy">Privacy Policy</a> and <a href="https://policies.google.com/terms">Terms of Service</a> apply.</p>
 
           <div class="btn-container">
             <button type="submit" class="btn">Request a Consultation</button>
@@ -226,6 +227,6 @@
       </ul>
     </footer>
 
-    <script src="./js/app.js?v=5a7e0962" defer></script>
+    <script src="./js/app.js?v=4fe45843" defer></script>
   </body>
 </html>

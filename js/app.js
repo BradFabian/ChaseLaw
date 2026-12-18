@@ -4,6 +4,7 @@
   var PHONE_DISPLAY = '305-397-8595';
   var PHONE_HREF = 'tel:+13053978595';
   var REQUEST_TIMEOUT_MS = 15000;
+  var RECAPTCHA_TIMEOUT_MS = 5000;
 
   // ---------------------------------------------------------------------------
   // Analytics (Google Tag Manager dataLayer).
@@ -208,6 +209,52 @@
     form.setAttribute('aria-busy', String(on));
   }
 
+  // ---------------------------------------------------------------------------
+  // Google reCAPTCHA v3. Off while data-recaptcha-key is blank. Google's script
+  // loads on first use of the form, not on every page view.
+  // ---------------------------------------------------------------------------
+  var recaptchaKey = (form.getAttribute('data-recaptcha-key') || '').trim();
+  var recaptchaReady = null;
+
+  function loadRecaptcha() {
+    if (!recaptchaKey) return Promise.resolve();
+    if (!recaptchaReady) {
+      recaptchaReady = new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = 'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(recaptchaKey);
+        s.async = true;
+        s.onload = function () {
+          if (window.grecaptcha && window.grecaptcha.ready) window.grecaptcha.ready(resolve);
+          else reject(new Error('recaptcha unavailable'));
+        };
+        s.onerror = function () { s.remove(); reject(new Error('recaptcha blocked')); };
+        document.head.appendChild(s);
+      });
+      // Allow another attempt on the next submit if loading failed.
+      recaptchaReady.catch(function () { recaptchaReady = null; });
+    }
+    return recaptchaReady;
+  }
+
+  // Always resolves: '' when blocked, slow or off. The server decides what to do.
+  function recaptchaToken() {
+    if (!recaptchaKey) return Promise.resolve('');
+    return new Promise(function (resolve) {
+      var timer = setTimeout(function () { resolve(''); }, RECAPTCHA_TIMEOUT_MS);
+      loadRecaptcha()
+        .then(function () { return window.grecaptcha.execute(recaptchaKey, { action: 'contact' }); })
+        .catch(function () { return ''; })
+        .then(function (token) { clearTimeout(timer); resolve(token || ''); });
+    });
+  }
+
+  if (recaptchaKey) {
+    document.getElementById('recaptcha-notice').hidden = false;
+    var warmUp = function () { loadRecaptcha().catch(function () {}); };
+    form.addEventListener('focusin', warmUp, { once: true });
+    form.addEventListener('input', warmUp, { once: true });
+  }
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     if (submitting) return;
@@ -239,14 +286,19 @@
     setStatus('', '', false);
 
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
-    var timer = controller ? setTimeout(function () { controller.abort(); }, REQUEST_TIMEOUT_MS) : null;
+    var timer = null;
 
-    fetch(form.action, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json; charset=UTF-8', Accept: 'application/json' },
-      body: JSON.stringify(payload),
-      signal: controller ? controller.signal : undefined
-    })
+    recaptchaToken()
+      .then(function (token) {
+        if (token) payload.recaptchaToken = token;
+        if (controller) timer = setTimeout(function () { controller.abort(); }, REQUEST_TIMEOUT_MS);
+        return fetch(form.action, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json; charset=UTF-8', Accept: 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller ? controller.signal : undefined
+        });
+      })
       .then(function (res) {
         if (!res.ok) {
           var httpErr = new Error('HTTP ' + res.status);

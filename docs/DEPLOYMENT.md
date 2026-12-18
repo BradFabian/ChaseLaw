@@ -1,6 +1,6 @@
 # Deployment
 
-**Do not deploy without owner approval.** The front end (Part A) went live on 2026-12-18. The mailer (Part B) was deployed the same day; the real form test (B5) is pending.
+**Do not deploy without owner approval.** The front end (Part A) went live on 2026-12-18. The mailer (Part B) was deployed the same day; the owner reports that form emails are being sent (B5).
 
 **Launch order (agreed 2026-12-10).** Do Part A (the static site, section 2) first. Do Part B (the mailer, section 1) separately afterwards. Merge `feature/site-update` into `master` only after **both** are working and verified live. The step-by-step checklist is in section 5.
 
@@ -114,6 +114,7 @@ Keep a dated progress log here so anyone can see where things stand:
 - 2026-12-18: **Part A deployed** (commit f12e241). The owner confirmed attorney approval of the new wording and of starting Google Analytics. Live files match the repo on www and apex. Backup of the old site: `~/chaselaw-backup-2026-12-18/site`. Next step: **A6** (phone check), then **B1**.
 - 2026-12-18: Returning visitors got the old cached CSS with the new page. Fixed live by adding `?v=` to the CSS/JS URLs and setting cache headers.
 - 2026-12-18: **Part B deployed** (B1-B4). Same endpoint, Node 22. Throttling is rate 1, burst 5. API Gateway body logging (`dataTraceEnabled`) was on and is now off. 403/400/422/honeypot checks pass, and a real browser on www and apex can read the replies. No email was sent. Next step: **B5**, one real submission by the owner.
+- 2026-12-18: **B5 reported working by the owner.** AWS shows one email sent since the deploy, with no errors or bounces. Still to confirm: it reached the firm's inbox (not junk or quarantine), the full name is correct, and Reply goes to the visitor.
 
 ### Resuming work with Claude Code
 
@@ -158,3 +159,18 @@ Keep a dated progress log here so anyone can see where things stand:
 7. **Commit before you stop** if you've edited anything, so nothing exists only in one place. Claude won't commit unless you ask.
 8. **Paste errors in full** when resuming. The exact output is much faster to diagnose than a description.
 9. **Long gaps:** if weeks pass, re-run the dry run (A4) before uploading. Also confirm nobody else changed the bucket or Lambda in the meantime: compare `aws s3 ls s3://chaselawflorida.com --recursive` against your backup.
+
+## 6. Google reCAPTCHA v3 (branch `feature/recaptcha`, not deployed)
+
+Off until keys are set. The form works normally without them.
+
+1. Create a **score-based (v3)** key at https://www.google.com/recaptcha/admin/create for `chaselawflorida.com` (this covers www).
+2. Put the **site key** (public) in `data-recaptcha-key=""` on the form in `index.html`.
+3. Keep the **secret key** out of git. Export it before **every** backend deploy; a deploy without it turns the check off:
+   `export RECAPTCHA_SECRET=...` (with `MAIL_FROM` and `MAIL_TO`)
+4. Deploy the **front end first**, because the current backend ignores the token. Then deploy the backend. The other way round would reject every visitor.
+5. Verify without sending email: a complete www POST with no token returns 403 `captcha`. Then send one real submission.
+
+Behaviour: scores below 0.3 (`RECAPTCHA_MIN_SCORE`) and missing or invalid tokens get a 403, and the page shows the phone number. If Google is down or the secret is wrong, the inquiry is still delivered and the problem is logged. Rejection reasons are logged without form data.
+
+Turn it off: redeploy the backend with `RECAPTCHA_SECRET` unset, then blank the site key.

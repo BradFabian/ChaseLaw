@@ -29,3 +29,9 @@ Jenna Chase Fabian, Esq. should review each item below before release. Nothing h
 | "Dedicated and hard-working staff…" / "The Chase Law team…" | Confirm the firm has staff. |
 | "makes her an excellent advocate" | Self-laudatory characterization. Review. |
 | Attorney photo `jchase.jpg` | Its EXIF shows "copyright=HAMID KOOTVAL 2013". Confirm the license and whether the photo is current. |
+
+## reCAPTCHA (branch `feature/recaptcha`)
+
+| Location | Text | Question |
+|---|---|---|
+| Under the form notice | This site is protected by reCAPTCHA and the Google Privacy Policy and Terms of Service apply. | Wording is Google's. Approve using reCAPTCHA, which sends visitor device and behaviour data to Google. A site privacy notice should mention it. |

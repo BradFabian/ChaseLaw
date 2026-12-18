@@ -793,3 +793,8 @@ textarea.field__input {
     transform: none;
   }
 }
+
+/* reCAPTCHA badge: Google allows hiding it because the form shows the required notice */
+.grecaptcha-badge {
+  visibility: hidden;
+}

@@ -22,6 +22,9 @@ provider:
     MAIL_FROM: ${env:MAIL_FROM}
     MAIL_TO: ${env:MAIL_TO}
     ALLOWED_ORIGINS: https://www.chaselawflorida.com,https://chaselawflorida.com
+    # Google reCAPTCHA v3 secret. Export it for EVERY deploy; blank turns the check off.
+    RECAPTCHA_SECRET: ${env:RECAPTCHA_SECRET, ''}
+    RECAPTCHA_MIN_SCORE: ${env:RECAPTCHA_MIN_SCORE, '0.3'}
   iam:
     role:
       statements:
