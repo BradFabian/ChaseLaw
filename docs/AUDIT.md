@@ -33,7 +33,7 @@ Audited 2026-12-10 on branch `fix/form-seo-mobile-nav`. Scope: contact form, tec
 | 16 | P2 | `tel:` not in E.164 format; `fax:` link (unsupported scheme); `mailto:` has a leading space; vague attorney photo alt | index.html | Minor | Fixed |
 | 17 | P2 | Missing favicon (404) | console | Minor polish | Open: needs a brand-approved icon |
 | 18 | P2 | Comparative/specialization claims (see CONTENT-APPROVAL.md) | copy | Florida Bar advertising rules | Flagged only. Copy is unchanged |
-| 19 | — | Not measured: Lighthouse/PSI/CrUX, GA4, Search Console, GBP, actual inbox delivery, SPF/DKIM/DMARC | — | — | See QA.md "not run" |
+| 19 | — | Lighthouse performance 60 on the live site (2026-12-18, one run; see QA.md). Not measured: PSI/CrUX, GA4, Search Console, GBP, actual inbox delivery, SPF/DKIM/DMARC | — | — | See QA.md "not run" |
 
 ## Plan (priority order)
 

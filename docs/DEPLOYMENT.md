@@ -115,6 +115,7 @@ Keep a dated progress log here so anyone can see where things stand:
 - 2026-12-18: Returning visitors got the old cached CSS with the new page. Fixed live by adding `?v=` to the CSS/JS URLs and setting cache headers.
 - 2026-12-18: **Part B deployed** (B1-B4). Same endpoint, Node 22. Throttling is rate 1, burst 5. API Gateway body logging (`dataTraceEnabled`) was on and is now off. 403/400/422/honeypot checks pass, and a real browser on www and apex can read the replies. No email was sent. Next step: **B5**, one real submission by the owner.
 - 2026-12-18: **B5 reported working by the owner.** AWS shows one email sent since the deploy, with no errors or bounces. Still to confirm: it reached the firm's inbox (not junk or quarantine), the full name is correct, and Reply goes to the visitor.
+- 2026-12-18: Owner ran Lighthouse on the live site: **performance 60**. Findings and fixes are in `docs/QA.md`. The owner is optimizing the images; the font, layout shift and cache fixes are open.
 
 ### Resuming work with Claude Code
 
@@ -162,7 +163,7 @@ Keep a dated progress log here so anyone can see where things stand:
 
 ## 6. Google reCAPTCHA v3 (branch `feature/recaptcha`, not deployed)
 
-Off until keys are set. The form works normally without them.
+**Status 2026-12-18:** the site key is set in `index.html` on this branch. Both keys were tested with Google for www and apex (form request intercepted, no email sent): valid token, correct action and hostname, score 0.9. Not deployed; needs attorney approval (see CONTENT-APPROVAL.md). The secret key is not stored in the project.
 
 1. Create a **score-based (v3)** key at https://www.google.com/recaptcha/admin/create for `chaselawflorida.com` (this covers www).
 2. Put the **site key** (public) in `data-recaptcha-key=""` on the form in `index.html`.
