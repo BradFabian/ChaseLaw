@@ -6,15 +6,16 @@
   var REQUEST_TIMEOUT_MS = 15000;
 
   // ---------------------------------------------------------------------------
-  // Analytics (Google Tag Manager dataLayer).
+  // Analytics: GA4 events sent through the Google tag in GTM-NDDV5WPR.
+  // That container is Google-managed (it is not editable in Tag Manager), so
+  // events use the gtag('event', ...) command format, which it reads directly.
   // PRIVACY: never pass names, emails, phone numbers, message text or any other
   // form content here. Only fixed labels describing where/what happened.
   // ---------------------------------------------------------------------------
   window.dataLayer = window.dataLayer || [];
+  function gtag() { window.dataLayer.push(arguments); }
   function track(event, params) {
-    var data = { event: event };
-    for (var k in params) if (Object.prototype.hasOwnProperty.call(params, k)) data[k] = params[k];
-    window.dataLayer.push(data);
+    gtag('event', event, params || {});
   }
 
   function linkLocation(el) {

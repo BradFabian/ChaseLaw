@@ -51,7 +51,9 @@ Rollback: re-upload the files from `master` (`git checkout master -- index.html 
 
 ## 4. Analytics (GTM-NDDV5WPR → GA4 G-KNY2PSRHKV)
 
-The site pushes these `dataLayer` events. None of them contain form content.
+`GTM-NDDV5WPR` is a **Google-managed container**: it holds only the GA4 Google tag, is still at version 1, and does not appear in the owner's Tag Manager account (checked 2026-12-21; GA4 access is the owner's Gmail only). It cannot be edited in Tag Manager. Its settings are in GA4 under **Admin → Data streams → (web stream) → Configure tag settings**.
+
+So `js/app.js` sends GA4 events directly with `gtag('event', ...)`, which this container reads. None of them contain form content.
 
 | Event | When | Parameters |
 |---|---|---|
@@ -61,16 +63,17 @@ The site pushes these `dataLayer` events. None of them contain form content.
 | `click_to_call` | Any `tel:` link | `link_location` (header, home, contact, form_error, footer) |
 | `consultation_cta_click` | Any link to `#contact` | `link_location` |
 
-In GTM (tagmanager.google.com):
+Owner steps in GA4:
 
-1. Variables → New → Data Layer Variable for each of `form_name`, `error_type` and `link_location`.
-2. Triggers → New → Custom Event, one per event name above. Alternatively, use a single trigger with the regex `^(generate_lead|form_start|form_submit_error|click_to_call|consultation_cta_click)$`.
-3. Tags → New → "Google Analytics: GA4 Event". Set the Measurement ID to `G-KNY2PSRHKV` and the Event Name to `{{Event}}`. Add the three parameters above. Fire it on the trigger(s) from step 2.
-4. In GA4, Admin → Data streams → Enhanced measurement: **turn off "Form interactions"**. Its automatic `form_submit` fires even when sending fails, so it would double-count against `generate_lead`.
-5. In GA4, Admin → Key events: mark `generate_lead` (and optionally `click_to_call`) as key events. In Admin → Custom definitions, register `link_location` and `error_type` as event-scoped dimensions.
-6. Use GTM **Preview** against the deployed site to check that each event fires once with no personal data. Then **Submit/Publish** the container.
+1. **Configure tag settings → Allow user-provided data capabilities: off.** It was on (automatic email, phone and address detection), which is inappropriate for a law firm's intake form.
+2. **Enhanced measurement → Form interactions: off.** Its own `form_start`/`form_submit` would double-count, and its `form_submit` fires even when sending fails.
+3. **Admin → Key events:** mark `generate_lead` (and optionally `click_to_call`) once it has been received.
+4. **Admin → Custom definitions:** register `link_location`, `error_type` and `form_name` as event-scoped dimensions so they can be used in reports.
+5. Check **Reports → Realtime** after a test.
 
-Notes: `click_to_call` counts taps, not completed calls. `generate_lead` counts accepted submissions; qualified leads have to be tracked by the firm. No consent banner is implemented. Update the privacy notice (pending attorney approval) to disclose Google Analytics before or at launch.
+Verified 2026-12-21 on branch `feature/ga4-events` (real container, every Google and form request intercepted): each event is packaged once with the parameters above; a made-up name, email and message did not appear in any request, in plain text or as a SHA-256 hash.
+
+Notes: `click_to_call` counts taps, not completed calls. `generate_lead` counts accepted submissions; qualified leads have to be tracked by the firm. No consent banner is implemented. The privacy notice (pending attorney approval) should disclose Google Analytics. If a Tag Manager container the owner controls is ever needed (for example for Google Ads), create one, swap its ID into `index.html`, and keep these `gtag` events or move them into Tag Manager triggers.
 
 ## 5. Launch checklist and picking up between sessions
 
