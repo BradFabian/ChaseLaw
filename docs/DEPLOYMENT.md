@@ -130,6 +130,8 @@ Keep a dated progress log here so anyone can see where things stand:
 
 - 2026-12-18: **Redirects switched on**, with owner approval: pre-2021 page addresses go to the matching homepage section, and `chaselawflorida.com` goes to `www` (301, one hop, path and query string kept). CloudFront Function `chaselaw-redirects`, source `server/cloudfront/redirects.js`. **Rollback:** `bash server/cloudfront/rollback-redirects.sh` (add `--dry-run` to preview). It detaches the function and changes nothing else. Browsers may remember a redirect for up to an hour.
 
+- 2026-12-21: **Direct GA4 event tracking deployed** (`js/app.js`, `index.html`), with owner approval. Verified on the live site with Google and form requests intercepted. Rollback: re-upload `~/chaselaw-backup-2026-12-18/before-ga4-events` (app.js first, then index.html with `no-cache`) and invalidate.
+
 ### Resuming work with Claude Code
 
 **Where Claude's memory lives.** Notes about this project are saved on this Mac, outside the repo:
